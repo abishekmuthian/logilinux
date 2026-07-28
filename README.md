@@ -6,6 +6,33 @@ A C++ library and tools for interfacing with Logitech Creator devices on Linux, 
 
 LogiLinux provides a clean C++ library (liblogilinux) for working with Logitech input devices on Linux. It handles device discovery, event monitoring, and provides a type-safe API for building applications.
 
+## Fork-Specific Reconnect Fixes
+
+This fork includes MX Keypad disconnect and reconnect fixes that are not
+currently present in the [upstream LogiLinux repository](https://github.com/logilinux/logilinux).
+They are used by [Logimap](https://github.com/abishekmuthian/logimap) to keep
+the keypad working when it is unplugged, reattached, or moved between machines
+with a KVM switch.
+
+The fork adds:
+
+- Dynamic `/dev/hidraw*` discovery instead of checking only device numbers
+  0–19.
+- Fresh device discovery on each `findDevice()` or `findDevices()` call, so a
+  reconnect does not reuse an object containing stale file descriptors.
+- Explicit handling of poll errors, hangups, invalid descriptors, end-of-file,
+  and permanent read errors. This stops the monitor worker instead of leaving
+  it in a high-CPU loop after disconnection.
+- Safe cleanup of monitor workers even when they have already stopped.
+- A synchronized MX Keypad monitoring lifecycle that joins a completed worker
+  before starting its replacement. This prevents `std::terminate()` and
+  `SIGABRT` when reconnecting after a KVM switch.
+- A native regression test covering repeated monitor restarts after the device
+  path disappears.
+
+The fixes are recorded in commits `9d26fe3` and `de353f1` on this fork's
+`master` branch.
+
 ## Quick Start
 
 ### Building
@@ -20,6 +47,12 @@ Or manually:
 mkdir build && cd build
 cmake ..
 make -j$(nproc)
+```
+
+Run the native regression tests with:
+
+```bash
+ctest --test-dir build --output-on-failure
 ```
 
 ### Running Examples
