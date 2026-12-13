@@ -1,0 +1,8 @@
+[package]
+name="logilinux"
+version="0.3.0"
+edition="2024"
+[dependencies]
+evdev="0.13"
+rustix={version="1",features=["event"]}
+image={version="0.25",default-features=false,features=["jpeg","gif"]}
