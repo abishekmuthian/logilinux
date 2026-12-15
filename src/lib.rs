@@ -340,7 +340,9 @@ mod tests {
                 assert_eq!(&reports[13..18], &[0, 118, 0, 118, 0]);
                 assert_eq!(&reports[18..20], &(len as u16).to_be_bytes());
                 let mut payload = vec![];
-                for (i, p) in reports.chunks_exact(4095).enumerate() {
+                let (packets, remainder) = reports.as_chunks::<4095>();
+                assert!(remainder.is_empty());
+                for (i, p) in packets.iter().enumerate() {
                     assert_eq!(p[4] & 31, (i + 1) as u8);
                     assert_eq!(p[4] & 64 != 0, (i + 1) * 4095 == reports.len());
                     payload.extend_from_slice(&p[if i == 0 { 20 } else { 5 }..]);
